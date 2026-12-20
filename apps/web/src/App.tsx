@@ -4,6 +4,7 @@ import { fetchOpenAlerts, fetchShipments } from "./lib/api";
 import { useLive } from "./lib/useLive";
 import LiveMap from "./components/LiveMap";
 import AlertsPanel from "./components/AlertsPanel";
+import ShipmentDetail from "./components/ShipmentDetail";
 
 export default function App() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -13,6 +14,7 @@ export default function App() {
 
   const list = shipments.data ?? [];
   const inAlert = list.filter((s) => s.openAlerts > 0).length;
+  const selected = list.find((s) => s.id === selectedId);
 
   return (
     <div className="layout">
@@ -26,7 +28,10 @@ export default function App() {
       </header>
       <main>
         <LiveMap shipments={list} selectedId={selectedId} onSelect={setSelectedId} />
-        <AlertsPanel alerts={alerts.data ?? []} shipments={list} onSelect={setSelectedId} />
+        <aside className="panel">
+          {selected && <ShipmentDetail shipment={selected} onClose={() => setSelectedId(null)} />}
+          <AlertsPanel alerts={alerts.data ?? []} shipments={list} onSelect={setSelectedId} />
+        </aside>
       </main>
     </div>
   );
