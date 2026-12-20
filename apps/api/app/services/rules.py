@@ -44,7 +44,7 @@ def distance_to_route_km(lat: float, lng: float, route: list[list[float]]) -> fl
         route = [route[0], route[0]]
     px, py = _to_xy(lat, lng, lat)
     best = math.inf
-    for (alat, alng), (blat, blng) in zip(route, route[1:]):
+    for (alat, alng), (blat, blng) in zip(route, route[1:], strict=False):
         ax, ay = _to_xy(alat, alng, lat)
         bx, by = _to_xy(blat, blng, lat)
         dx, dy = bx - ax, by - ay

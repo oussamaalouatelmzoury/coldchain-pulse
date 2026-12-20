@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import aiomqtt
 from sqlalchemy import select
@@ -31,7 +31,7 @@ async def handle(payload: dict) -> None:
         if row is None:
             return
         device, shipment = row
-        ts = datetime.fromtimestamp(payload["ts"] / 1000, tz=timezone.utc)
+        ts = datetime.fromtimestamp(payload["ts"] / 1000, tz=UTC)
         t = rules.Telemetry(
             lat=payload["lat"],
             lng=payload["lng"],
