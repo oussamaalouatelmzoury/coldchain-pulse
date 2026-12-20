@@ -1,9 +1,9 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select, text
 
-from app.db import AsyncSession, get_session
+from app.db import Session
 from app.models import Alert, Device, Reading, Shipment
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
@@ -17,7 +17,7 @@ LATEST = text("""
 
 
 @router.get("")
-async def list_shipments(s: AsyncSession = Depends(get_session)):
+async def list_shipments(s: Session):
     rows = (await s.execute(select(Shipment, Device).join(Device))).all()
     latest = {r.device_id: r for r in (await s.execute(LATEST)).all()}
     open_counts = dict(
@@ -59,7 +59,7 @@ async def list_shipments(s: AsyncSession = Depends(get_session)):
 
 
 @router.get("/{shipment_id}")
-async def get_shipment(shipment_id: int, s: AsyncSession = Depends(get_session)):
+async def get_shipment(shipment_id: int, s: Session):
     sh = await s.get(Shipment, shipment_id)
     if sh is None:
         raise HTTPException(404, "Shipment not found")
@@ -67,11 +67,11 @@ async def get_shipment(shipment_id: int, s: AsyncSession = Depends(get_session))
 
 
 @router.get("/{shipment_id}/readings")
-async def get_readings(shipment_id: int, minutes: int = 60, s: AsyncSession = Depends(get_session)):
+async def get_readings(shipment_id: int, s: Session, minutes: int = 60):
     sh = await s.get(Shipment, shipment_id)
     if sh is None:
         raise HTTPException(404, "Shipment not found")
-    since = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+    since = datetime.now(UTC) - timedelta(minutes=minutes)
     rows = await s.scalars(
         select(Reading)
         .where(Reading.device_id == sh.device_id, Reading.time >= since)

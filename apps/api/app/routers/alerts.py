@@ -1,10 +1,10 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from app.db import AsyncSession, get_session
+from app.db import Session
 from app.models import Alert
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
@@ -12,9 +12,9 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 @router.get("")
 async def list_alerts(
+    s: Session,
     status: Literal["open", "resolved", "all"] = "open",
     limit: int = 100,
-    s: AsyncSession = Depends(get_session),
 ):
     q = select(Alert).order_by(Alert.started_at.desc()).limit(limit)
     if status == "open":
@@ -29,7 +29,7 @@ class AlertPatch(BaseModel):
 
 
 @router.patch("/{alert_id}")
-async def patch_alert(alert_id: int, body: AlertPatch, s: AsyncSession = Depends(get_session)):
+async def patch_alert(alert_id: int, body: AlertPatch, s: Session):
     alert = await s.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "Alert not found")
