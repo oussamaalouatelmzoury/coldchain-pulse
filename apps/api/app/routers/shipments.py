@@ -1,10 +1,12 @@
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select, text
 
 from app.db import Session
 from app.models import Alert, Device, Reading, Shipment
+from app.services.series import bucket_seconds
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
 
@@ -13,6 +15,20 @@ LATEST = text("""
     FROM readings
     WHERE time > now() - interval '15 minutes'
     ORDER BY device_id, time DESC
+""")
+
+# TimescaleDB downsampling: one row per bucket instead of every raw reading
+TEMPERATURE = text("""
+    SELECT time_bucket(make_interval(secs => :bucket), time) AS bucket,
+           avg(temp)       AS avg,
+           min(temp)       AS min,
+           max(temp)       AS max,
+           bool_or(door_open) AS door_open
+    FROM readings
+    WHERE device_id = :device_id
+      AND time > now() - make_interval(mins => :minutes)
+    GROUP BY bucket
+    ORDER BY bucket
 """)
 
 
@@ -78,3 +94,37 @@ async def get_readings(shipment_id: int, s: Session, minutes: int = 60):
         .order_by(Reading.time)
     )
     return rows.all()
+
+
+@router.get("/{shipment_id}/temperature")
+async def get_temperature(
+    shipment_id: int,
+    s: Session,
+    minutes: Annotated[int, Query(ge=5, le=1440)] = 60,
+):
+    """Temperature downsampled with time_bucket: about 120 points for any window."""
+    sh = await s.get(Shipment, shipment_id)
+    if sh is None:
+        raise HTTPException(404, "Shipment not found")
+
+    bucket = bucket_seconds(minutes)
+    rows = (
+        await s.execute(
+            TEMPERATURE, {"device_id": sh.device_id, "minutes": minutes, "bucket": bucket}
+        )
+    ).all()
+    return {
+        "tempMin": sh.temp_min,
+        "tempMax": sh.temp_max,
+        "bucketSeconds": bucket,
+        "points": [
+            {
+                "time": r.bucket,
+                "avg": round(r.avg, 2),
+                "min": r.min,
+                "max": r.max,
+                "doorOpen": r.door_open,
+            }
+            for r in rows
+        ],
+    }
