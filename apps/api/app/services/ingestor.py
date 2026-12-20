@@ -33,15 +33,26 @@ async def handle(payload: dict) -> None:
         device, shipment = row
         ts = datetime.fromtimestamp(payload["ts"] / 1000, tz=timezone.utc)
         t = rules.Telemetry(
-            lat=payload["lat"], lng=payload["lng"],
-            temp=payload["temp"], door_open=payload["doorOpen"],
+            lat=payload["lat"],
+            lng=payload["lng"],
+            temp=payload["temp"],
+            door_open=payload["doorOpen"],
         )
         limits = rules.Limits(
             shipment.temp_min, shipment.temp_max, shipment.route, settings.off_route_km
         )
 
-        s.add(Reading(time=ts, device_id=device.id, lat=t.lat, lng=t.lng, temp=t.temp,
-                      humidity=payload.get("humidity", 0.0), door_open=t.door_open))
+        s.add(
+            Reading(
+                time=ts,
+                device_id=device.id,
+                lat=t.lat,
+                lng=t.lng,
+                temp=t.temp,
+                humidity=payload.get("humidity", 0.0),
+                door_open=t.door_open,
+            )
+        )
         device.last_seen = ts
 
         open_alerts = (
@@ -58,19 +69,41 @@ async def handle(payload: dict) -> None:
                 a.resolved_at = ts
                 events.append({"type": "alert_resolved", "id": a.id, "shipmentId": shipment.id})
         new = [
-            Alert(shipment_id=shipment.id, type=kind, severity=rules.SEVERITY[kind],
-                  message=rules.describe(kind, t, limits), started_at=ts)
+            Alert(
+                shipment_id=shipment.id,
+                type=kind,
+                severity=rules.SEVERITY[kind],
+                message=rules.describe(kind, t, limits),
+                started_at=ts,
+            )
             for kind in to_open
         ]
         s.add_all(new)
         await s.commit()
 
     for a in new:
-        events.append({"type": "alert_opened", "id": a.id, "shipmentId": shipment.id,
-                       "alertType": a.type, "severity": a.severity, "message": a.message,
-                       "startedAt": a.started_at})
-    await live.publish({"type": "reading", "shipmentId": shipment.id, "time": ts,
-                        "lat": t.lat, "lng": t.lng, "temp": t.temp, "doorOpen": t.door_open})
+        events.append(
+            {
+                "type": "alert_opened",
+                "id": a.id,
+                "shipmentId": shipment.id,
+                "alertType": a.type,
+                "severity": a.severity,
+                "message": a.message,
+                "startedAt": a.started_at,
+            }
+        )
+    await live.publish(
+        {
+            "type": "reading",
+            "shipmentId": shipment.id,
+            "time": ts,
+            "lat": t.lat,
+            "lng": t.lng,
+            "temp": t.temp,
+            "doorOpen": t.door_open,
+        }
+    )
     for e in events:
         await live.publish(e)
 

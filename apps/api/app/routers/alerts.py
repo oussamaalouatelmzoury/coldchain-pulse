@@ -11,8 +11,11 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 
 @router.get("")
-async def list_alerts(status: Literal["open", "resolved", "all"] = "open", limit: int = 100,
-                      s: AsyncSession = Depends(get_session)):
+async def list_alerts(
+    status: Literal["open", "resolved", "all"] = "open",
+    limit: int = 100,
+    s: AsyncSession = Depends(get_session),
+):
     q = select(Alert).order_by(Alert.started_at.desc()).limit(limit)
     if status == "open":
         q = q.where(Alert.resolved_at.is_(None))
