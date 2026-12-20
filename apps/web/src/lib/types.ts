@@ -37,3 +37,18 @@ export type LiveEvent =
   | { type: "reading"; shipmentId: number; time: string; lat: number; lng: number; temp: number; doorOpen: boolean }
   | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
   | { type: "alert_resolved"; id: number; shipmentId: number };
+
+  export interface TemperaturePoint {
+  time: string;
+  avg: number;
+  min: number;
+  max: number;
+  doorOpen: boolean;
+}
+
+export interface TemperatureSeries {
+  tempMin: number;
+  tempMax: number;
+  bucketSeconds: number;
+  points: TemperaturePoint[];
+}

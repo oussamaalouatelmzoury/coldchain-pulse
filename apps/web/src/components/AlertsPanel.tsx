@@ -11,7 +11,7 @@ export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
   const byId = new Map(shipments.map((s) => [s.id, s]));
 
   return (
-    <aside className="panel">
+    <section>
       <h2>Open alerts ({alerts.length})</h2>
       {alerts.length === 0 && <p className="muted">All shipments within range.</p>}
       <ul>
@@ -34,6 +34,6 @@ export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
           );
         })}
       </ul>
-    </aside>
+    </section>
   );
 }
