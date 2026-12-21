@@ -47,6 +47,11 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 400px; min-height: 0; 
 .ranges button.active { background: #2563eb; color: #fff; }
 .chart .muted { margin: 6px 0 0; }
 
+/* Map language switch */
+.lang { display: flex; gap: 2px; background: #1e293b; border-radius: 8px; padding: 2px; }
+.lang button { background: none; border: 0; color: #94a3b8; padding: 4px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.lang button.active { background: #2563eb; color: #fff; }
+
 /* Small screens: map on top, panel below */
 @media (max-width: 800px) {
   main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
