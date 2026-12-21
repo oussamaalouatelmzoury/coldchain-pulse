@@ -9,5 +9,11 @@ class Settings(BaseSettings):
     shipments: int = 50
     off_route_km: float = 2.0
 
+    # Any OpenAI-compatible chat completions API. Default: Google Gemini.
+    llm_api_key: str = ""
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_fallback_model: str = "gemini-2.5-flash"  # used when the main model is overloaded
+
 
 settings = Settings()

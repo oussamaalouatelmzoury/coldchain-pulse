@@ -1,4 +1,14 @@
-import type { Alert, AlertStats, AlertType, Kpis, Page, Shipment, TemperatureSeries } from "./types";
+import type {
+  Alert,
+  AlertStats,
+  AlertType,
+  AssistantAnswer,
+  ChatTurn,
+  Kpis,
+  Page,
+  Shipment,
+  TemperatureSeries,
+} from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api${path}`);
@@ -33,4 +43,17 @@ export async function acknowledgeAlert(id: number) {
     body: JSON.stringify({ acknowledged: true }),
   });
   if (!res.ok) throw new Error(`${res.status} acknowledge alert ${id}`);
+}
+
+export async function askAssistant(question: string, history: ChatTurn[]): Promise<AssistantAnswer> {
+  const res = await fetch("/api/assistant/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, history }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail : `Assistant error (${res.status})`);
+  }
+  return res.json() as Promise<AssistantAnswer>;
 }
