@@ -20,9 +20,10 @@ async def lifespan(app: FastAPI):
     async with SessionLocal() as s:
         await init_db(s)
         await seed(s, settings.shipments)
-    task = asyncio.create_task(ingestor.run())
+    task = asyncio.create_task(ingestor.run()) if settings.run_ingestor else None
     yield
-    task.cancel()
+    if task:
+        task.cancel()
 
 
 app = FastAPI(title="ColdChain Pulse API", version="0.1.0", lifespan=lifespan)
