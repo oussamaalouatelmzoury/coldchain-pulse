@@ -3,9 +3,13 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://coldchain:coldchain@localhost:5432/coldchain"
+    # Tests open a fresh connection per event loop instead of pooling across loops
+    database_null_pool: bool = False
     redis_url: str = "redis://localhost:6379/0"
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
+    # Tests feed the ingestor directly instead of subscribing to MQTT
+    run_ingestor: bool = True
     shipments: int = 50
     off_route_km: float = 2.0
 

@@ -5,7 +5,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-coldchain}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coldchain}
       POSTGRES_DB: ${POSTGRES_DB:-coldchain}
-    ports: ["5432:5432"]
+    ports: ["5435:5432"]
     volumes: [db-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coldchain}"]
