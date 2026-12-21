@@ -1,4 +1,4 @@
-import type { Alert, AlertStats, AlertType, Page, Shipment, TemperatureSeries } from "./types";
+import type { Alert, AlertStats, AlertType, Kpis, Page, Shipment, TemperatureSeries } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api${path}`);
@@ -24,6 +24,7 @@ export function fetchAlertHistory({ type, hours }: { type: AlertType | ""; hours
 }
 
 export const fetchAlertStats = (hours: number) => get<AlertStats>(`/alerts/stats?hours=${hours}`);
+export const fetchKpis = (hours: number) => get<Kpis>(`/kpis?hours=${hours}`);
 
 export async function acknowledgeAlert(id: number) {
   const res = await fetch(`/api/alerts/${id}`, {
