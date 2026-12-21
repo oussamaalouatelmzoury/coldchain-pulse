@@ -64,12 +64,6 @@ export interface TemperatureSeries {
   points: TemperaturePoint[];
 }
 
-export type LiveEvent =
-  | { type: "reading"; shipmentId: number; time: string; lat: number; lng: number; temp: number; doorOpen: boolean }
-  | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
-  | { type: "alert_resolved"; id: number; shipmentId: number }
-  | { type: "alert_acknowledged"; id: number; shipmentId: number; acknowledged: boolean };
-
 export interface Kpis {
   hours: number;
   timeInRangePct: number | null;
@@ -78,3 +72,19 @@ export interface Kpis {
   excursions: number;
   meanResolutionSeconds: number | null;
 }
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantAnswer {
+  answer: string;
+  toolCalls: { name: string; arguments: Record<string, unknown> }[];
+}
+
+export type LiveEvent =
+  | { type: "reading"; shipmentId: number; time: string; lat: number; lng: number; temp: number; doorOpen: boolean }
+  | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
+  | { type: "alert_resolved"; id: number; shipmentId: number }
+  | { type: "alert_acknowledged"; id: number; shipmentId: number; acknowledged: boolean };
