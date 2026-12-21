@@ -22,6 +22,8 @@ export interface Shipment {
   last: LastReading | null;
 }
 
+export type AlertType = "TEMP_EXCURSION" | "DOOR_OPEN" | "OFF_ROUTE";
+
 export interface Alert {
   id: number;
   shipment_id: number;
@@ -31,14 +33,23 @@ export interface Alert {
   started_at: string;
   resolved_at: string | null;
   acknowledged: boolean;
+  duration_seconds?: number;
 }
 
-export type LiveEvent =
-  | { type: "reading"; shipmentId: number; time: string; lat: number; lng: number; temp: number; doorOpen: boolean }
-  | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
-  | { type: "alert_resolved"; id: number; shipmentId: number };
+export interface AlertStats {
+  hours: number;
+  total: number;
+  open: number;
+  byType: Record<string, number>;
+  meanResolutionSeconds: number | null;
+}
 
-  export interface TemperaturePoint {
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+export interface TemperaturePoint {
   time: string;
   avg: number;
   min: number;
@@ -52,3 +63,9 @@ export interface TemperatureSeries {
   bucketSeconds: number;
   points: TemperaturePoint[];
 }
+
+export type LiveEvent =
+  | { type: "reading"; shipmentId: number; time: string; lat: number; lng: number; temp: number; doorOpen: boolean }
+  | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
+  | { type: "alert_resolved"; id: number; shipmentId: number }
+  | { type: "alert_acknowledged"; id: number; shipmentId: number; acknowledged: boolean };

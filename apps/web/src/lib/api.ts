@@ -1,4 +1,4 @@
-import type { Alert, Shipment, TemperatureSeries } from "./types";
+import type { Alert, AlertStats, AlertType, Page, Shipment, TemperatureSeries } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api${path}`);
@@ -6,15 +6,30 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function getPage<T>(path: string): Promise<Page<T>> {
+  const res = await fetch(`/api${path}`);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return { items: (await res.json()) as T[], total: Number(res.headers.get("X-Total-Count") ?? 0) };
+}
+
 export const fetchShipments = () => get<Shipment[]>("/shipments");
 export const fetchOpenAlerts = () => get<Alert[]>("/alerts?status=open");
 export const fetchTemperature = (shipmentId: number, minutes: number) =>
   get<TemperatureSeries>(`/shipments/${shipmentId}/temperature?minutes=${minutes}`);
 
+export function fetchAlertHistory({ type, hours }: { type: AlertType | ""; hours: number }) {
+  const query = new URLSearchParams({ status: "all", hours: String(hours), limit: "100" });
+  if (type) query.set("type", type);
+  return getPage<Alert>(`/alerts?${query}`);
+}
+
+export const fetchAlertStats = (hours: number) => get<AlertStats>(`/alerts/stats?hours=${hours}`);
+
 export async function acknowledgeAlert(id: number) {
-  await fetch(`/api/alerts/${id}`, {
+  const res = await fetch(`/api/alerts/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ acknowledged: true }),
   });
+  if (!res.ok) throw new Error(`${res.status} acknowledge alert ${id}`);
 }

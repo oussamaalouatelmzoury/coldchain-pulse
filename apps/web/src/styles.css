@@ -52,6 +52,15 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 400px; min-height: 0; 
 .lang button { background: none; border: 0; color: #94a3b8; padding: 4px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 .lang button.active { background: #2563eb; color: #fff; }
 
+/* Alert tabs, filters and history */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #1e293b; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #94a3b8; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tabs button.active { color: #e2e8f0; border-bottom-color: #2563eb; }
+.filters { display: flex; gap: 8px; margin-bottom: 8px; }
+.filters select { flex: 1; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+.summary { margin: 0 0 10px; }
+.alert.resolved { opacity: 0.7; border-color: #475569; }
+
 /* Small screens: map on top, panel below */
 @media (max-width: 800px) {
   main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
