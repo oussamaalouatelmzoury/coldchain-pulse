@@ -1,21 +1,20 @@
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, Popup } from "react-leaflet";
 import type { Shipment } from "../lib/types";
+import VectorBaseLayer, { type MapLanguage } from "./VectorBaseLayer";
 
 interface Props {
   shipments: Shipment[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  language: MapLanguage;
 }
 
-export default function LiveMap({ shipments, selectedId, onSelect }: Props) {
+export default function LiveMap({ shipments, selectedId, onSelect, language }: Props) {
   const selected = shipments.find((s) => s.id === selectedId);
 
   return (
     <MapContainer center={[24.9, 55.2]} zoom={8} className="map">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <VectorBaseLayer language={language} />
       {selected && <Polyline positions={selected.route} pathOptions={{ color: "#2563eb", dashArray: "6" }} />}
       {shipments.filter((s) => s.last).map((s) => (
         <CircleMarker
