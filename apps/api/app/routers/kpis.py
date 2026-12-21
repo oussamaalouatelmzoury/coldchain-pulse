@@ -1,15 +1,16 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select, text
 
 from app.db import Session
+from app.deps import current_user
 from app.models import Alert
 from app.services.alert_stats import summarize
 from app.services.kpis import percentage
 
-router = APIRouter(prefix="/kpis", tags=["kpis"])
+router = APIRouter(prefix="/kpis", tags=["kpis"], dependencies=[Depends(current_user)])
 
 # Readings arrive at a fixed interval, so the share of readings in range
 # is a good approximation of the share of time in range

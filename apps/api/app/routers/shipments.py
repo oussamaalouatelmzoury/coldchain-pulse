@@ -1,14 +1,15 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select, text
 
 from app.db import Session
+from app.deps import current_user
 from app.models import Alert, Device, Reading, Shipment
 from app.services.series import bucket_seconds
 
-router = APIRouter(prefix="/shipments", tags=["shipments"])
+router = APIRouter(prefix="/shipments", tags=["shipments"], dependencies=[Depends(current_user)])
 
 LATEST = text("""
     SELECT DISTINCT ON (device_id) device_id, time, lat, lng, temp, door_open

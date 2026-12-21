@@ -18,11 +18,25 @@ async def _reset() -> None:
         await conn.execute(text("TRUNCATE alerts, readings RESTART IDENTITY CASCADE"))
 
 
+def _token(c: TestClient, email: str, password: str) -> str:
+    r = c.post("/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    return r.json()["token"]
+
+
 @pytest.fixture(scope="session")
 def client():
-    """The real app: creates the tables, the hypertable and the seed data on startup."""
+    """The real app, signed in as the demo operator."""
     with TestClient(app) as c:
+        c.headers["Authorization"] = (
+            f"Bearer {_token(c, 'operator@coldchain.demo', 'operator-demo')}"
+        )
         yield c
+
+
+@pytest.fixture(scope="session")
+def viewer_headers(client) -> dict:
+    return {"Authorization": f"Bearer {_token(client, 'viewer@coldchain.demo', 'viewer-demo')}"}
 
 
 @pytest.fixture(autouse=True)
