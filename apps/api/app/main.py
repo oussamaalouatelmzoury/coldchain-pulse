@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.db import Base, SessionLocal, engine
-from app.routers import alerts, shipments, ws
+from app.routers import alerts, kpis, shipments, ws
 from app.services import ingestor
 from app.services.seed import init_db, seed
 
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ColdChain Pulse API", version="0.1.0", lifespan=lifespan)
 app.include_router(shipments.router)
 app.include_router(alerts.router)
+app.include_router(kpis.router)
 app.include_router(ws.router)
 
 

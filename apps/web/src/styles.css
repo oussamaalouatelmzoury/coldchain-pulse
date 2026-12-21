@@ -5,9 +5,14 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color
 .layout { display: flex; flex-direction: column; height: 100vh; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid #1e293b; }
 h1 { font-size: 18px; margin: 0; }
-.kpis { display: flex; gap: 20px; font-size: 14px; color: #94a3b8; }
-.kpis b { color: #e2e8f0; font-size: 16px; }
-.kpis .danger b { color: #f87171; }
+
+.kpis { display: flex; gap: 22px; margin: 0; }
+.kpi dt { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+.kpi dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; }
+.kpi.good dd { color: #4ade80; }
+.kpi.warn dd { color: #fbbf24; }
+.kpi.bad dd { color: #f87171; }
+
 main { flex: 1; display: grid; grid-template-columns: 1fr 400px; min-height: 0; }
 .map { height: 100%; width: 100%; }
 .muted { color: #94a3b8; font-size: 12px; }
@@ -63,6 +68,8 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 400px; min-height: 0; 
 
 /* Small screens: map on top, panel below */
 @media (max-width: 800px) {
+  header { flex-wrap: wrap; gap: 12px; }
+  .kpis { flex-wrap: wrap; gap: 14px; }
   main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
   .panel { border-left: 0; border-top: 1px solid #1e293b; }
 }
