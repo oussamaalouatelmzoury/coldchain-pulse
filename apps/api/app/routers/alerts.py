@@ -1,16 +1,17 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.db import Session
+from app.deps import Operator, current_user
 from app.models import Alert
 from app.services import live
 from app.services.alert_stats import duration_seconds, summarize
 
-router = APIRouter(prefix="/alerts", tags=["alerts"])
+router = APIRouter(prefix="/alerts", tags=["alerts"], dependencies=[Depends(current_user)])
 
 AlertType = Literal["TEMP_EXCURSION", "DOOR_OPEN", "OFF_ROUTE"]
 Hours = Annotated[int, Query(ge=1, le=720)]
@@ -82,7 +83,7 @@ class AlertPatch(BaseModel):
 
 
 @router.patch("/{alert_id}")
-async def patch_alert(alert_id: int, body: AlertPatch, s: Session):
+async def patch_alert(alert_id: int, body: AlertPatch, s: Session, _: Operator):
     alert = await s.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "Alert not found")

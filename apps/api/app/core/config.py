@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     shipments: int = 50
     off_route_km: float = 2.0
 
+    # Auth: set a long random JWT_SECRET in production
+    jwt_secret: str = "dev-only-change-me"
+    token_ttl_minutes: int = 480
+    demo_operator_password: str = "operator-demo"
+    demo_viewer_password: str = "viewer-demo"
+
     # Any OpenAI-compatible chat completions API. Default: Google Gemini.
     llm_api_key: str = ""
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"

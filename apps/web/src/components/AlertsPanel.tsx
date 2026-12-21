@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Alert, Shipment } from "../lib/types";
+import { useSession } from "../lib/session";
 import AlertHistory from "./AlertHistory";
 import AlertList from "./AlertList";
 import AssistantChat from "./AssistantChat";
@@ -14,6 +15,7 @@ type Tab = "open" | "history" | "assistant";
 
 export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
   const [tab, setTab] = useState<Tab>("open");
+  const canAct = useSession().session?.role === "operator";
 
   const tabButton = (id: Tab, label: string) => (
     <button
@@ -31,7 +33,7 @@ export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
       <div className="tabs" role="tablist" aria-label="Alerts and assistant">
         {tabButton("open", `Open (${alerts.length})`)}
         {tabButton("history", "History")}
-        {tabButton("assistant", "Assistant")}
+        {canAct && tabButton("assistant", "Assistant")}
       </div>
 
       {tab === "open" && (
@@ -43,7 +45,7 @@ export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
         />
       )}
       {tab === "history" && <AlertHistory shipments={shipments} onSelect={onSelect} />}
-      {tab === "assistant" && <AssistantChat />}
+      {canAct && tab === "assistant" && <AssistantChat />}
     </section>
   );
 }

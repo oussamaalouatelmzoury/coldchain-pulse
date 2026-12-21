@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { acknowledgeAlert } from "../lib/api";
 import { alertDuration, formatDuration, TYPE_LABEL } from "../lib/format";
 import type { Alert, Shipment } from "../lib/types";
+import { useSession } from "../lib/session";
 
 interface Props {
   alerts: Alert[];
@@ -15,6 +16,7 @@ const when = (iso: string) =>
 
 export default function AlertList({ alerts, shipments, onSelect, empty }: Props) {
   const qc = useQueryClient();
+  const canAct = useSession().session?.role === "operator";
   const byId = new Map(shipments.map((s) => [s.id, s]));
 
   async function acknowledge(alert: Alert) {
@@ -49,7 +51,7 @@ export default function AlertList({ alerts, shipments, onSelect, empty }: Props)
               {a.resolved_at ? `Lasted ${duration}` : `Ongoing for ${duration}`}
               {a.acknowledged && " · Acknowledged"}
             </div>
-            {!a.acknowledged && !a.resolved_at && (
+            {canAct && !a.acknowledged && !a.resolved_at && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
