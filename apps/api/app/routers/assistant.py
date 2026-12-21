@@ -1,14 +1,17 @@
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.db import Session
+from app.deps import require_operator
 from app.services import assistant, llm
 from app.services.assistant_tools import SPECS, make_tools
 
-router = APIRouter(prefix="/assistant", tags=["assistant"])
+router = APIRouter(
+    prefix="/assistant", tags=["assistant"], dependencies=[Depends(require_operator)]
+)
 
 
 class Turn(BaseModel):

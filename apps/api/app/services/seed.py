@@ -1,5 +1,3 @@
-"""Seed demo data: pharma cold-chain shipments across the UAE."""
-
 from __future__ import annotations
 
 import random
@@ -7,7 +5,9 @@ import random
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Device, Shipment
+from app.core.config import settings
+from app.models import Device, Shipment, User
+from app.services.auth import hash_password
 
 HUBS = {
     "Jebel Ali Port": (25.011, 55.061),
@@ -66,4 +66,22 @@ async def seed(session: AsyncSession, n: int) -> None:
                 route=build_route(o, d, rnd),
             )
         )
+    await session.commit()
+
+
+DEMO_USERS = (
+    ("operator@coldchain.demo", "operator"),
+    ("viewer@coldchain.demo", "viewer"),
+)
+
+
+async def seed_users(session: AsyncSession) -> None:
+    """Demo accounts so visitors can try both roles without signing up."""
+    passwords = {
+        "operator": settings.demo_operator_password,
+        "viewer": settings.demo_viewer_password,
+    }
+    for email, role in DEMO_USERS:
+        if await session.scalar(select(User).where(User.email == email)) is None:
+            session.add(User(email=email, password_hash=hash_password(passwords[role]), role=role))
     await session.commit()
