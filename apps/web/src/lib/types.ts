@@ -69,3 +69,12 @@ export type LiveEvent =
   | { type: "alert_opened"; id: number; shipmentId: number; alertType: string; severity: Alert["severity"]; message: string; startedAt: string }
   | { type: "alert_resolved"; id: number; shipmentId: number }
   | { type: "alert_acknowledged"; id: number; shipmentId: number; acknowledged: boolean };
+
+export interface Kpis {
+  hours: number;
+  timeInRangePct: number | null;
+  readings: number;
+  alerts: number;
+  excursions: number;
+  meanResolutionSeconds: number | null;
+}
