@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Alert, Shipment } from "../lib/types";
 import AlertHistory from "./AlertHistory";
 import AlertList from "./AlertList";
+import AssistantChat from "./AssistantChat";
 
 interface Props {
   alerts: Alert[];
@@ -9,40 +10,40 @@ interface Props {
   onSelect: (shipmentId: number) => void;
 }
 
+type Tab = "open" | "history" | "assistant";
+
 export default function AlertsPanel({ alerts, shipments, onSelect }: Props) {
-  const [tab, setTab] = useState<"open" | "history">("open");
+  const [tab, setTab] = useState<Tab>("open");
+
+  const tabButton = (id: Tab, label: string) => (
+    <button
+      role="tab"
+      aria-selected={tab === id}
+      className={tab === id ? "active" : ""}
+      onClick={() => setTab(id)}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <section>
-      <div className="tabs" role="tablist" aria-label="Alerts">
-        <button
-          role="tab"
-          aria-selected={tab === "open"}
-          className={tab === "open" ? "active" : ""}
-          onClick={() => setTab("open")}
-        >
-          Open ({alerts.length})
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "history"}
-          className={tab === "history" ? "active" : ""}
-          onClick={() => setTab("history")}
-        >
-          History
-        </button>
+      <div className="tabs" role="tablist" aria-label="Alerts and assistant">
+        {tabButton("open", `Open (${alerts.length})`)}
+        {tabButton("history", "History")}
+        {tabButton("assistant", "Assistant")}
       </div>
 
-      {tab === "open" ? (
+      {tab === "open" && (
         <AlertList
           alerts={alerts}
           shipments={shipments}
           onSelect={onSelect}
           empty="All shipments within range."
         />
-      ) : (
-        <AlertHistory shipments={shipments} onSelect={onSelect} />
       )}
+      {tab === "history" && <AlertHistory shipments={shipments} onSelect={onSelect} />}
+      {tab === "assistant" && <AssistantChat />}
     </section>
   );
 }
