@@ -1,0 +1,13 @@
+# Load test: a separate database with 2,000 shipments, no built-in simulator,
+# and the API on port 8001 so it doesn't clash with other local servers.
+#   docker compose exec db createdb -U coldchain coldchain_load
+#   docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build
+services:
+  api:
+    environment:
+      DATABASE_URL: postgresql+asyncpg://coldchain:coldchain@db:5432/coldchain_load
+      SHIPMENTS: 2000
+    ports: !override
+      - "8001:8000"
+  simulator:
+    profiles: [demo]
