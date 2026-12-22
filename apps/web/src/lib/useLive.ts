@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Alert, LiveEvent, Shipment } from "./types";
 import { getToken } from "./session";
+import { WS_URL } from "./config";
 
 /** Subscribes to /ws/live and patches the React Query cache in place. */
 export function useLive() {
@@ -15,10 +16,7 @@ export function useLive() {
     const refreshHistory = () => qc.invalidateQueries({ queryKey: ["alert-history"] });
 
     const connect = () => {
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      ws = new WebSocket(
-        `${proto}://${location.host}/api/ws/live?token=${encodeURIComponent(getToken() ?? "")}`,
-      );
+      ws = new WebSocket(`${WS_URL}/ws/live?token=${encodeURIComponent(getToken() ?? "")}`);
       ws.onclose = () => (retry = setTimeout(connect, 2000));
       ws.onmessage = (msg) => {
         const e = JSON.parse(msg.data) as LiveEvent;

@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     shipments: int = 50
     off_route_km: float = 2.0
 
+    # Production: comma-separated web origins allowed to call the API (GitHub Pages)
+    cors_origins: str = ""
+    # Delete telemetry older than this many hours (0 = keep everything)
+    retention_hours: int = 0
+
     # Auth: set a long random JWT_SECRET in production
     jwt_secret: str = "dev-only-change-me"
     token_ttl_minutes: int = 480

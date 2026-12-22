@@ -61,6 +61,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("auth:expired", signOut);
   }, [signOut]);
 
+  // End the session exactly when the token expires (the WebSocket can't report a 401)
+  useEffect(() => {
+    if (!session) return;
+    const timer = setTimeout(signOut, Date.parse(session.expiresAt) - Date.now());
+    return () => clearTimeout(timer);
+  }, [session, signOut]);
+
   return <Ctx.Provider value={{ session, signIn, signOut }}>{children}</Ctx.Provider>;
 }
 

@@ -1,3 +1,4 @@
+import { API_URL } from "./config";
 import { getToken, type Session } from "./session";
 import type {
   Alert,
@@ -16,7 +17,7 @@ async function authFetch(path: string, init: RequestInit = {}): Promise<Response
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`/api${path}`, { ...init, headers });
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (res.status === 401) window.dispatchEvent(new Event("auth:expired"));
   return res;
 }
@@ -39,7 +40,7 @@ async function getPage<T>(path: string): Promise<Page<T>> {
 }
 
 export async function login(email: string, password: string): Promise<Session> {
-  const res = await fetch("/api/auth/login", {
+  const res = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
