@@ -86,3 +86,18 @@ def test_kpis_time_in_range(client, ingest):
     assert kpis["readings"] == 4
     assert kpis["timeInRangePct"] == 75.0
     assert kpis["excursions"] == 1
+
+
+def test_retention_deletes_old_readings(client, ingest, monkeypatch):
+    import asyncio
+
+    from app.core.config import settings
+    from app.services import retention
+
+    monkeypatch.setattr(settings, "retention_hours", 1)
+    ingest(temp=5.0, seconds_ago=2 * 3600)
+    ingest(temp=5.0)
+
+    readings, _ = asyncio.run(retention.purge())
+    assert readings == 1
+    assert client.get("/kpis?hours=24").json()["readings"] == 1
