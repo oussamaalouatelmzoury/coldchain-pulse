@@ -8,6 +8,9 @@ import { connect } from "mqtt";
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
 const MQTT_URL = process.env.MQTT_URL ?? "mqtt://localhost:1883";
 const TICK_MS = Number(process.env.TICK_MS ?? 3000);
+// The API requires a session: the simulator signs in with the read-only demo account
+const SIM_EMAIL = process.env.SIM_EMAIL ?? "viewer@coldchain.demo";
+const SIM_PASSWORD = process.env.SIM_PASSWORD ?? "viewer-demo";
 
 type LatLng = [number, number];
 interface Shipment { id: number; deviceSerial: string; route: LatLng[] }
@@ -38,8 +41,18 @@ function positionAt(route: LatLng[], progress: number): LatLng {
 async function loadShipments(): Promise<Shipment[]> {
   for (;;) {
     try {
-      const res = await fetch(`${API_URL}/shipments`);
-      if (res.ok) return (await res.json()) as Shipment[];
+      const login = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: SIM_EMAIL, password: SIM_PASSWORD }),
+      });
+      if (login.ok) {
+        const { token } = (await login.json()) as { token: string };
+        const res = await fetch(`${API_URL}/shipments`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) return (await res.json()) as Shipment[];
+      }
     } catch {
       /* API not ready yet */
     }
