@@ -7,7 +7,8 @@ import {
   type ExpressionSpecification,
   type Map as MaplibreMap,
 } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 export type MapLanguage = "en" | "ar";
