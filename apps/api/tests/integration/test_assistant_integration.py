@@ -81,3 +81,18 @@ def test_ask_endpoint_validation_and_missing_key(client, monkeypatch):
     monkeypatch.setattr(settings, "llm_api_key", "")
     assert client.post("/assistant/ask", json={"question": "Hi"}).status_code == 503
     assert client.post("/assistant/ask", json={"question": ""}).status_code == 422
+
+
+def test_ask_is_rate_limited(client, monkeypatch):
+    from app.core.config import settings
+    from app.services.rate_limit import limits
+
+    monkeypatch.setattr(settings, "llm_api_key", "")  # never call the real LLM
+    monkeypatch.setattr(limits.user, "limit", 2)
+
+    for _ in range(2):
+        assert client.post("/assistant/ask", json={"question": "hi"}).status_code != 429
+
+    r = client.post("/assistant/ask", json={"question": "hi"})
+    assert r.status_code == 429
+    assert int(r.headers["retry-after"]) > 0

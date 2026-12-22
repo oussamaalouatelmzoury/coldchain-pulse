@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     token_ttl_minutes: int = 480
     demo_operator_password: str = "operator-demo"
     demo_viewer_password: str = "viewer-demo"
+    # AI assistant limits: per user, and a global daily cap that protects the LLM quota
+    assistant_per_minute: int = 5
+    assistant_per_day: int = 200
 
     # Any OpenAI-compatible chat completions API. Default: Google Gemini.
     llm_api_key: str = ""
