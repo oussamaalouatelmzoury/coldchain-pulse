@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.db import engine
 from app.main import app
 from app.services import ingestor, live
+from app.services.rate_limit import limits
 
 
 async def _reset() -> None:
@@ -42,6 +43,7 @@ def viewer_headers(client) -> dict:
 @pytest.fixture(autouse=True)
 def clean(client):
     asyncio.run(_reset())
+    limits.reset()
 
 
 @pytest.fixture
