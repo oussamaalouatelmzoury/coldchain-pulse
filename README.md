@@ -14,6 +14,8 @@ Simulated IoT reefer sensors stream telemetry over MQTT. A FastAPI service store
 evaluates alert rules in real time and pushes live updates to a React dashboard over WebSockets.
 An AI assistant answers questions about the fleet by calling the API's own read-only tools.
 
+**Load-tested at 2,000 devices × 1 reading/s: 100 % delivered, 35 ms p50 end to end.**
+
 ### [▶ Live demo](https://oussamaalouatelmzoury.github.io/coldchain-pulse/)
 
 Sign in with a demo account, no registration needed:
@@ -45,13 +47,14 @@ Sign in with a demo account, no registration needed:
 - **Authentication and roles.** JWT (HS256) sessions and Argon2id password hashing, with a constant-time response for unknown users. Viewers can read; operators can also act. The WebSocket requires a valid token.
 - **Abuse protection.** The assistant is rate-limited per user (5 per minute) and globally (200 per day), to protect the LLM quota.
 - **Data retention.** Telemetry older than 24 h is purged hourly in production, so the free database tier never fills up.
+- **Built for scale.** Handles 2,000 devices at one reading per second each with a p50 end-to-end latency of 35 ms (see [Performance](#performance)).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     SIM["IoT simulator<br/>Node.js + TypeScript"] -- "MQTT<br/>sensor/+/telemetry" --> MQ[(Mosquitto)]
-    MQ --> ING["Ingestor<br/>rules engine"]
+    MQ --> ING["Ingestor<br/>micro-batches + rules"]
     subgraph API["FastAPI"]
         ING
         REST["REST API<br/>JWT + roles"]
@@ -71,8 +74,8 @@ flowchart LR
 **How a reading flows:**
 
 1. The simulator publishes a telemetry message for each device every few seconds.
-2. The ingestor matches the device to its shipment, stores the reading in a hypertable and compares the open alerts with the active conditions. It opens and resolves alerts in a single transaction.
-3. Each event is published on Redis. Every API replica fans it out to its WebSocket clients.
+2. The ingestor groups whatever has arrived into a micro-batch. For each reading, in arrival order, it matches the device to its shipment and compares the open alerts with the active conditions. It writes the whole batch, and opens and resolves alerts, in a single transaction.
+3. The batch's events are published on Redis in one round trip. Every API replica fans them out to its WebSocket clients.
 4. The dashboard patches the React Query cache in place, so there is no refetching and no flicker.
 
 ### Design decisions
@@ -81,6 +84,7 @@ flowchart LR
 |---|---|
 | MQTT between devices and the API | The standard protocol for constrained IoT devices, decoupled from the API's lifecycle |
 | TimescaleDB instead of plain Postgres | Time-series hypertables and `time_bucket` downsampling with plain SQL and the same driver |
+| Adaptive micro-batching in the ingestor | One transaction per batch instead of per message, without adding latency under low load |
 | Redis pub/sub for live events | Lets the API scale to several replicas without sticky sessions |
 | Alert state diffing (`diff_alerts`) | Rules are pure functions, so they are unit-tested without a database |
 | LLM with tools, not SQL generation | The model can only call bounded, read-only functions: no injection, no hallucinated numbers |
@@ -96,7 +100,7 @@ flowchart LR
 | AI | OpenAI-compatible chat completions with tool calling (Gemini), httpx |
 | Frontend | React 18, TypeScript, Vite, TanStack Query, Leaflet + MapLibre GL, Recharts |
 | IoT | Node.js 22 + TypeScript simulator, Eclipse Mosquitto |
-| Quality | pytest (unit and integration against a real TimescaleDB), Ruff, `tsc --strict` |
+| Quality | pytest (unit and integration against a real TimescaleDB), Ruff, `tsc --strict`, end-to-end load test |
 | Delivery | Docker Compose, GitHub Actions, Render, Neon, GitHub Pages |
 
 ## Run it locally
@@ -121,7 +125,7 @@ The AI assistant needs an API key from any OpenAI-compatible provider. Gemini ha
 
 ## Tests
 
-The suite has 67 tests: unit tests for the rules engine, series, KPIs, auth, the rate limiter and the assistant (with a fake LLM), plus integration tests that run the real app against TimescaleDB.
+The suite has 69 tests: unit tests for the rules engine, series, KPIs, auth, the rate limiter and the assistant (with a fake LLM), plus integration tests that run the real app against TimescaleDB, including batched ingestion.
 
 ```bash
 docker compose up -d db
@@ -134,6 +138,54 @@ TEST_DATABASE_URL=postgresql+asyncpg://coldchain:coldchain@localhost:5435/coldch
 ```
 
 Integration tests only run against a database whose name ends in `_test`, and are skipped when `TEST_DATABASE_URL` is not set. CI runs everything against a TimescaleDB service container on every push and pull request.
+
+## Performance
+
+Load-tested with up to **2,000 simulated devices** sending one reading per second each, measured
+**end to end**: MQTT → ingestor → rules engine → TimescaleDB → Redis → WebSocket client.
+
+| Devices | Interval | Load | Delivered | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|
+| 1,000 | 5 s | 200 msg/s | 100 % | 15 ms | 32 ms | 47 ms |
+| 1,000 | 1 s | 1,000 msg/s | 100 % | 25 ms | 36 ms | 57 ms |
+| 2,000 | 1 s | 2,000 msg/s | 100 % | 35 ms | 70 ms | 211 ms |
+
+At 2,000 msg/s the API uses about 24 % of one CPU core and TimescaleDB about 26 %, on a single API process.
+
+### What made the difference
+
+The first version processed each MQTT message on its own: two queries, an insert, an update,
+a commit and a Redis publish per reading. It saturated at about 750 msg/s, with queues building
+up and latency climbing to tens of seconds.
+
+The ingestor now works in **adaptive micro-batches**. Whatever arrived while the previous batch was
+being written goes into the next one, so under low load a batch is a single message (no added
+latency) and under high load one transaction carries hundreds of readings:
+
+- device and shipment lookups are cached in memory;
+- one query loads the open alerts for the whole batch;
+- readings are written with one bulk `INSERT … ON CONFLICT DO NOTHING`;
+- live events go to Redis in one pipelined round trip;
+- rules still run in arrival order, so a device that appears twice in a batch stays consistent.
+
+| Load | Before: delivered / p50 | After: delivered / p50 |
+|---|---|---|
+| 1,000 msg/s | 99.8 % / 10.9 s | **100 % / 25 ms** |
+| 2,000 msg/s | 42.8 % / 30.7 s | **100 % / 35 ms** |
+
+### Run the load test
+
+```bash
+docker compose up -d db
+docker compose exec db createdb -U coldchain coldchain_load
+docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build
+
+cd apps/simulator && npm ci
+API_URL=http://localhost:8001 DEVICES=2000 INTERVAL_MS=1000 DURATION_S=60 npm run loadtest
+```
+
+The load profile uses its own database with 2,000 shipments and exposes the API on port 8001.
+Results above were measured on a MacBook (Apple Silicon) with Docker Desktop.
 
 ## API
 
@@ -169,7 +221,7 @@ Render's free tier has no background workers, so a single container runs the who
 ```
 apps/
   api/          FastAPI service: routers, rules engine, ingestor, assistant, tests
-  simulator/    IoT reefer sensor simulator (Node.js + TypeScript)
+  simulator/    IoT reefer sensor simulator and load test (Node.js + TypeScript)
   web/          React dashboard
 infra/          Mosquitto config and the Render start script
 .github/        CI and GitHub Pages workflows
@@ -182,7 +234,7 @@ infra/          Mosquitto config and the Render start script
 - [x] AI assistant with tool calling
 - [x] Authentication and roles, rate limiting
 - [x] Free cloud deployment
-- [ ] Load test with 1,000+ simulated devices
+- [x] Load test with 2,000 simulated devices, and batched ingestion
 - [ ] Shipment reports export (PDF)
 
 ## License

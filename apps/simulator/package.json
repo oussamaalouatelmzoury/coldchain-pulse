@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
+    "loadtest": "tsx src/loadtest.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

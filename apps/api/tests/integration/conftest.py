@@ -54,7 +54,11 @@ def events(monkeypatch) -> list[dict]:
     async def publish(event: dict) -> None:
         sent.append(event)
 
+    async def publish_many(batch: list[dict]) -> None:
+        sent.extend(batch)
+
     monkeypatch.setattr(live, "publish", publish)
+    monkeypatch.setattr(live, "publish_many", publish_many)
     return sent
 
 
